@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CipherLab — Learn Encryption &amp; Hashing</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <h1>CipherLab</h1>
+        <p class="subtitle">Learn encoding, classical ciphers, modern encryption, and hashing — 100% local in your browser.</p>
+      </div>
+      <nav class="mode-switch" aria-label="App mode">
+        <button id="mode-encrypt-btn" class="mode-btn is-active" type="button">Encrypt / Hash</button>
+        <button id="mode-decrypt-btn" class="mode-btn" type="button">Decrypt / Verify</button>
+      </nav>
+    </header>
+
+    <!-- ENCRYPT / HASH FLOW -->
+    <main id="encrypt-view" class="stack">
+      <!-- Step 1: Input -->
+      <section class="card" aria-labelledby="step1-title">
+        <div class="step-header">
+          <span class="step-badge">Step 1</span>
+          <h2 id="step1-title">Provide Input</h2>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Input source">
+          <button id="input-tab-text" class="seg-btn is-active" type="button" role="tab" aria-selected="true">Type Text</button>
+          <button id="input-tab-file" class="seg-btn" type="button" role="tab" aria-selected="false">Pick a File</button>
+        </div>
+
+        <div id="text-input-panel" class="panel">
+          <label class="sr-only" for="plain-text-input">Text to encrypt or hash</label>
+          <textarea
+            id="plain-text-input"
+            rows="5"
+            placeholder="Type or paste a message to encode, encrypt, or hash..."
+          ></textarea>
+          <div class="input-meta">
+            <span id="text-stats" class="muted">0 characters · 0 B</span>
+            <div class="inline-actions">
+              <button id="sample-text-btn" class="link-btn" type="button">Insert sample text</button>
+              <button id="clear-text-btn" class="link-btn hidden" type="button">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="file-input-panel" class="panel hidden">
+          <div id="file-dropzone" class="dropzone" tabindex="0">
+            <input id="plain-file-input" type="file" class="sr-only" />
+            <div id="dropzone-empty">
+              <p class="drop-title">Drop a file here, or</p>
+              <button id="choose-file-btn" class="btn btn-secondary" type="button">Choose File</button>
+              <p class="muted small">Works with text, PDF, PNG, JPEG, or any binary file. Nothing is uploaded.</p>
+            </div>
+            <div id="dropzone-selected" class="selected-file hidden">
+              <div class="file-info">
+                <strong id="selected-file-name"></strong>
+                <span id="selected-file-meta" class="muted small"></span>
+              </div>
+              <button id="remove-file-btn" class="link-btn" type="button">Remove</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Choose Scheme -->
+      <section id="step2-card" class="card hidden" aria-labelledby="step2-title">
+        <div class="step-header">
+          <span class="step-badge">Step 2</span>
+          <h2 id="step2-title">Choose Encryption or Hashing Scheme</h2>
+        </div>
+
+        <div id="scheme-groups" class="scheme-groups"></div>
+
+        <div id="scheme-explainer" class="explainer hidden">
+          <div class="explainer-top">
+            <strong id="explainer-title"></strong>
+            <span id="explainer-security" class="tone-pill"></span>
+          </div>
+          <p id="explainer-summary" class="explainer-text"></p>
+          <div class="explainer-facts">
+            <span class="fact"><strong>Reversible:</strong> <span id="explainer-reversible"></span></span>
+          </div>
+          <div id="explainer-pipeline" class="pipeline"></div>
+        </div>
+
+        <div id="scheme-options" class="options-area hidden"></div>
+
+        <div id="encrypt-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div id="encrypt-action-row" class="action-row hidden">
+          <button id="run-encrypt-btn" class="btn btn-primary" type="button">Encrypt</button>
+        </div>
+      </section>
+
+      <!-- Step 3: Output & Save -->
+      <section id="step3-card" class="card hidden" aria-labelledby="step3-title">
+        <div class="step-header">
+          <span class="step-badge">Step 3</span>
+          <h2 id="step3-title">Result &amp; Save File</h2>
+        </div>
+
+        <div class="output-toolbar">
+          <div id="output-format-tabs" class="segmented segmented-sm hidden"></div>
+          <div class="inline-actions">
+            <button id="copy-output-btn" class="btn btn-ghost" type="button">Copy Output</button>
+          </div>
+        </div>
+
+        <pre id="output-preview" class="output-box"></pre>
+        <p id="output-truncation-note" class="muted small hidden"></p>
+
+        <div id="output-breakdown" class="breakdown"></div>
+
+        <div class="save-bar">
+          <div>
+            <strong id="save-description">Ready to save as a file</strong>
+            <p id="save-filename-hint" class="muted small"></p>
+          </div>
+          <button id="save-output-btn" class="btn btn-primary" type="button">Save Encrypted File</button>
+        </div>
+
+        <div id="save-status" class="alert alert-success hidden" role="status"></div>
+      </section>
+    </main>
+
+    <!-- DECRYPT / VERIFY FLOW -->
+    <main id="decrypt-view" class="stack hidden">
+      <section class="card" aria-labelledby="d-step1-title">
+        <div class="step-header">
+          <span class="step-badge">Step 1</span>
+          <h2 id="d-step1-title">Load Encrypted Payload or Data to Verify</h2>
+        </div>
+
+        <div class="field-row">
+          <label class="field-label" for="decrypt-scheme-select">Method</label>
+          <select id="decrypt-scheme-select" class="select">
+            <option value="auto">Auto-detect (.enc.json)</option>
+            <option value="aes-gcm">AES-GCM (Decrypt)</option>
+            <option value="rsa-hybrid">RSA-OAEP / Hybrid (Decrypt)</option>
+            <option value="base64">Base64 (Decode)</option>
+            <option value="caesar">Caesar Cipher (Decrypt)</option>
+            <option value="vigenere">Vigenère Cipher (Decrypt)</option>
+            <option value="verify-sha256">SHA-256 (Verify Hash)</option>
+            <option value="verify-sha512">SHA-512 (Verify Hash)</option>
+            <option value="verify-hmac">HMAC-SHA256 (Verify Keyed Hash)</option>
+          </select>
+        </div>
+
+        <div id="decrypt-payload-panel" class="panel">
+          <div class="field-header">
+            <label class="field-label" for="decrypt-text-input">Paste encrypted text / JSON, or load a saved file</label>
+            <button id="decrypt-load-file-btn" class="link-btn" type="button">Choose saved file</button>
+            <input id="decrypt-file-input" type="file" class="sr-only" />
+          </div>
+          <textarea
+            id="decrypt-text-input"
+            rows="5"
+            placeholder="Paste Base64, Caesar/Vigenère ciphertext, or an .enc.json payload..."
+          ></textarea>
+          <p id="decrypt-file-badge" class="muted small hidden"></p>
+        </div>
+
+        <div id="verify-hash-panel" class="panel hidden">
+          <div class="segmented" role="tablist" aria-label="Data to verify">
+            <button id="verify-tab-text" class="seg-btn is-active" type="button">Original Text</button>
+            <button id="verify-tab-file" class="seg-btn" type="button">Original File</button>
+          </div>
+          <div id="verify-text-box" class="panel">
+            <textarea id="verify-original-text" rows="3" placeholder="Enter the original text to check..."></textarea>
+          </div>
+          <div id="verify-file-box" class="panel hidden">
+            <div class="inline-file-picker">
+              <button id="verify-choose-file-btn" class="btn btn-secondary" type="button">Choose Original File</button>
+              <input id="verify-original-file" type="file" class="sr-only" />
+              <span id="verify-file-name" class="muted small">No file selected</span>
+            </div>
+          </div>
+          <div class="field-header">
+            <label class="field-label" for="verify-expected-hash">Expected hash digest (hex or .sha256.txt file)</label>
+            <button id="verify-load-hash-btn" class="link-btn" type="button">Load hash file</button>
+            <input id="verify-hash-file" type="file" class="sr-only" />
+          </div>
+          <input id="verify-expected-hash" class="input" type="text" placeholder="Paste expected hex hash..." />
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="d-step2-title">
+        <div class="step-header">
+          <span class="step-badge">Step 2</span>
+          <h2 id="d-step2-title">Provide Key &amp; Run</h2>
+        </div>
+
+        <div id="decrypt-options" class="options-area"></div>
+
+        <div id="decrypt-error" class="alert alert-error hidden" role="alert"></div>
+
+        <div class="action-row">
+          <button id="run-decrypt-btn" class="btn btn-primary" type="button">Decrypt / Decode</button>
+        </div>
+      </section>
+
+      <section id="decrypt-result-card" class="card hidden" aria-labelledby="d-step3-title">
+        <div class="step-header">
+          <span class="step-badge">Step 3</span>
+          <h2 id="d-step3-title">Recovered Output</h2>
+        </div>
+
+        <div id="verify-result-banner" class="alert hidden"></div>
+        <pre id="decrypt-output-preview" class="output-box hidden"></pre>
+        <div id="decrypt-save-bar" class="save-bar hidden">
+          <div>
+            <strong id="decrypt-save-title">Recovered file ready</strong>
+            <p id="decrypt-save-meta" class="muted small"></p>
+          </div>
+          <button id="decrypt-save-btn" class="btn btn-primary" type="button">Save Decrypted File</button>
+        </div>
+        <div id="decrypt-save-status" class="alert alert-success hidden" role="status"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

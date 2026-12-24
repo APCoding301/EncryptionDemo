@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CipherLab Unit Tests</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; color: #0f172a; }
+    .summary { padding: 12px 16px; border-radius: 8px; font-weight: 700; margin-bottom: 16px; }
+    .pass { background: #ecfdf5; color: #065f46; }
+    .fail { background: #fef2f2; color: #991b1b; }
+    li { margin: 6px 0; font-family: ui-monospace, monospace; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>CipherLab Unit Tests</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <ul id="results"></ul>
+  <script type="module" src="./src/tests/crypto.test.js"></script>
+</body>
+</html>
