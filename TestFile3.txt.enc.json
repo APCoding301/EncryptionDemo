@@ -1,0 +1,15 @@
+{
+  "format": "EncryptionDemo-v1",
+  "scheme": "aes-gcm",
+  "kdf": {
+    "name": "PBKDF2",
+    "hash": "SHA-256",
+    "iterations": 250000,
+    "salt": "z2yKvVu0Hk7jhnXBdkvjLw=="
+  },
+  "iv": "KdSSLdfVCENIMMsN",
+  "inputType": "file",
+  "filename": "TestFile3.txt",
+  "mimeType": "text/plain",
+  "ciphertext": "VJuGsyoZMiaHg93Qp9EgUcb/UvXSID4by+M5HzhZ9HozhrODwoJ6rXMwmFXwXIPX3MZVz7kFdn1pXCMX3TvT5/v8TejptmsatWZOk+V8108LCFs+t6+NG2sl4WdsA06Fn49x3mtiGkI2I2vapOtfHd1fpVkJquSSr/bRNqBQT3DWnbk8syLiFYQcwAnPgfGL0dUwr5SyCwvQC7B7Kh2FV/q2X/BagC3kPvuFn52BioY2twPlvixEtcTgb413F3GfE8zU4B/FG6OcClRmNT+vOkYuPe+3GQsgJ+D8uBc="
+}

@@ -1,0 +1,2 @@
+This is probably a pretty strong confidential message, not meant for prying eyes!
+This is a second line added just in this test file.

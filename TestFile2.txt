@@ -1,0 +1,6 @@
+This is a secret message in this file.
+second line added.
+third line here.
+
+Sincerely,
+Sender

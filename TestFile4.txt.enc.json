@@ -1,0 +1,11 @@
+{
+  "format": "EncryptionDemo-v1",
+  "scheme": "rsa-hybrid",
+  "rsaAlgorithm": "RSA-OAEP-SHA256",
+  "wrappedKey": "e6GtSlhCdUFUeEo1rptn82tBg3XSxqiKt3fOeLt/b2FuRjU8TqOFI02wqa1lKQTimW2HRSTU//KrmZQZoZOAwp+x6yZhmCI6n3d+iUJZgImKkiAnzPXOcPaMKXKEpd3x0T/E4FZMydXn3421F83E5wB1J74qheM/7PONeD7w8XAVt3ywMblFvF9xoqoI2rU1uBWYY5rP3CJOf19lm4BIAPsI0zbLmrKojTqs7lqPOfKNHJNqWXCel7MA4jlc+xK6JywAhV9f1Ie+2g0s7Imvy5Bp/HQsMFZUiMy0Tb57tIvC3TnyktASoFW2qIbFvxPBE5sVYzhLdYU5SNBOMUaeBQ==",
+  "iv": "VVg4emIE7W31BUP5",
+  "inputType": "file",
+  "filename": "TestFile4.txt",
+  "mimeType": "text/plain",
+  "ciphertext": "5btCbSAf1eSdrn+oUc8yl/im6GVD40AWP42G+uZEQ1y96dm9irHBApTyVbDrAUSx4eGGbsUeP19vKt13j6JCq7HiucarqMj9oXu4AOXxU5PsFMy4ODGDfgkyvKrbSSRoNrrvkOhRuWyB7wC1irearehtEUb8K4exMJa3FjC5l6RCvF3NCBE="
+}
