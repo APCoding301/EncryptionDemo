@@ -25,8 +25,10 @@ import {
 } from './crypto/hashing.js';
 import { SCHEME_CATEGORIES, SCHEMES } from './crypto/schemes.js';
 import { isTextFile, readFileAsBytes, saveGeneratedFile } from './utils/fileSave.js';
+import { createAnimationController } from './ui/animations.js';
 
 const PREVIEW_CHAR_LIMIT = 8000;
+const animationController = createAnimationController(document.getElementById('animation-container'));
 
 const state = {
   mode: 'encrypt', // 'encrypt' | 'decrypt'
@@ -88,6 +90,8 @@ function isBinaryFileInput() {
 
 function resetOutput() {
   state.output = null;
+  animationController.clear();
+  show($('animation-card'), false);
   show($('step3-card'), false);
   setAlert($('encrypt-error'), '');
   setAlert($('save-status'), '');
@@ -459,6 +463,8 @@ async function runEncryptOrHash() {
   btn.disabled = true;
 
   try {
+    let animData = null;
+
     if (schemeId === 'base64') {
       const b64 = bytesToBase64(rawBytes);
       state.output = {
@@ -474,6 +480,7 @@ async function runEncryptOrHash() {
           'Key Required: None (Not Encrypted)'
         ]
       };
+      animData = { schemeId, inputSource: inputType, rawBytes };
     } else if (schemeId === 'caesar') {
       const text = inputType === 'text' ? state.plainText : tryBytesToUtf8(rawBytes);
       if (text === null) throw new Error('Caesar cipher requires valid UTF-8 text.');
@@ -491,6 +498,7 @@ async function runEncryptOrHash() {
           'Reversible: Yes (with shift)'
         ]
       };
+      animData = { schemeId, plainTextSample: text, shift: state.caesarShift };
     } else if (schemeId === 'vigenere') {
       const text = inputType === 'text' ? state.plainText : tryBytesToUtf8(rawBytes);
       if (text === null) throw new Error('Vigenère cipher requires valid UTF-8 text.');
@@ -508,6 +516,7 @@ async function runEncryptOrHash() {
           'Reversible: Yes (with keyword)'
         ]
       };
+      animData = { schemeId, plainTextSample: text, keyword: state.vigenereKey };
     } else if (schemeId === 'aes-gcm') {
       const res = await aesGcmEncrypt({
         bytes: rawBytes,
@@ -535,6 +544,13 @@ async function runEncryptOrHash() {
           'KDF: PBKDF2-SHA256 (250k)'
         ]
       };
+      animData = {
+        schemeId,
+        rawBytes,
+        saltBytes: res.saltBytes,
+        ivBytes: res.ivBytes,
+        cipherBytes: res.cipherBytes
+      };
     } else if (schemeId === 'rsa-hybrid') {
       const res = await rsaHybridEncrypt({
         bytes: rawBytes,
@@ -561,6 +577,13 @@ async function runEncryptOrHash() {
           `Ciphertext + Tag: ${formatBytes(res.cipherBytes.length)}`
         ]
       };
+      animData = {
+        schemeId,
+        rawBytes,
+        wrappedKeyBytes: res.wrappedKeyBytes,
+        ivBytes: res.ivBytes,
+        cipherBytes: res.cipherBytes
+      };
     } else if (schemeId === 'sha256' || schemeId === 'sha512') {
       const alg = schemeId === 'sha256' ? 'SHA-256' : 'SHA-512';
       const ext = schemeId === 'sha256' ? 'sha256.txt' : 'sha512.txt';
@@ -582,6 +605,13 @@ async function runEncryptOrHash() {
           'One-Way: Cannot be decrypted'
         ]
       };
+      animData = {
+        schemeId,
+        inputSource: inputType,
+        plainTextSample: inputType === 'text' ? state.plainText : '',
+        rawBytes,
+        digestHex: res.hex
+      };
     } else if (schemeId === 'hmac-sha256') {
       const res = await computeHmacSha256(rawBytes, state.hmacKey);
       const fileContent = `${res.hex}  ${filename || 'text-input.txt'}\n`;
@@ -601,8 +631,20 @@ async function runEncryptOrHash() {
           'Requires Secret Key to Verify'
         ]
       };
+      animData = {
+        schemeId,
+        inputSource: inputType,
+        plainTextSample: inputType === 'text' ? state.plainText : '',
+        rawBytes,
+        hmacKey: state.hmacKey,
+        digestHex: res.hex
+      };
     }
 
+    if (animData) {
+      show($('animation-card'), true);
+      animationController.play(animData);
+    }
     renderOutputStep();
   } catch (err) {
     setAlert($('encrypt-error'), err.message || 'Operation failed.');
@@ -686,6 +728,28 @@ function isVerifyMode(scheme) {
   return scheme === 'verify-sha256' || scheme === 'verify-sha512' || scheme === 'verify-hmac';
 }
 
+function detectSchemeFromFilename(filename) {
+  const lower = String(filename || '').toLowerCase();
+  if (lower.endsWith('.b64.txt')) return 'base64';
+  if (lower.endsWith('.caesar.txt')) return 'caesar';
+  if (lower.endsWith('.vigenere.txt')) return 'vigenere';
+  if (lower.endsWith('.sha256.txt')) return 'verify-sha256';
+  if (lower.endsWith('.sha512.txt')) return 'verify-sha512';
+  if (lower.endsWith('.hmac.txt')) return 'verify-hmac';
+  return null;
+}
+
+const DECRYPT_LABELS = {
+  'aes-gcm': 'AES-GCM',
+  'rsa-hybrid': 'RSA-OAEP / Hybrid',
+  base64: 'Base64',
+  caesar: 'Caesar Cipher',
+  vigenere: 'Vigenère Cipher',
+  'verify-sha256': 'SHA-256 Verify',
+  'verify-sha512': 'SHA-512 Verify',
+  'verify-hmac': 'HMAC-SHA256 Verify'
+};
+
 function resolveDecryptScheme() {
   if (state.decryptScheme !== 'auto') return state.decryptScheme;
   const raw = $('decrypt-text-input').value.trim();
@@ -697,6 +761,10 @@ function resolveDecryptScheme() {
     }
   } catch {
     // Not JSON
+  }
+  if (state.decryptLoadedFile) {
+    const byExt = detectSchemeFromFilename(state.decryptLoadedFile.name);
+    if (byExt) return byExt;
   }
   return 'auto';
 }
@@ -776,7 +844,7 @@ function renderDecryptOptions() {
     const hint = document.createElement('p');
     hint.className = 'muted small';
     hint.style.margin = '0';
-    hint.textContent = 'Load an .enc.json file or select a specific method above.';
+    hint.textContent = 'Load a saved CipherLab file (.enc.json, .b64.txt, .caesar.txt, .vigenere.txt, .sha256.txt, etc.) or select a specific method above.';
     opts.appendChild(hint);
   } else {
     const hint = document.createElement('p');
@@ -1030,7 +1098,10 @@ function init() {
         mimeType: state.output.saveMimeType
       });
       if (!res.cancelled) {
-        setAlert($('save-status'), `Saved file: ${res.filename}`, 'success');
+        const msg = res.method === 'picker'
+          ? `Saved ${res.filename} to the folder you chose.`
+          : `Saved ${res.filename} to your browser's Downloads folder (press Ctrl+J to open it).`;
+        setAlert($('save-status'), msg, 'success');
       }
     } catch (err) {
       setAlert($('encrypt-error'), err.message || 'Could not save file.');
@@ -1045,6 +1116,8 @@ function init() {
   });
 
   $('decrypt-text-input').addEventListener('input', () => {
+    state.decryptLoadedFile = null;
+    show($('decrypt-file-badge'), false);
     if (state.decryptScheme === 'auto') {
       renderDecryptOptions();
     }
@@ -1055,9 +1128,22 @@ function init() {
     const file = e.target.files[0];
     if (!file) return;
     const text = await file.text();
+    state.decryptLoadedFile = { name: file.name, text };
     $('decrypt-text-input').value = text;
-    $('decrypt-file-badge').textContent = `Loaded file: ${file.name} (${formatBytes(file.size)})`;
+
+    const detected = state.decryptScheme === 'auto' ? resolveDecryptScheme() : state.decryptScheme;
+    if (state.decryptScheme === 'auto' && isVerifyMode(detected)) {
+      state.decryptScheme = detected;
+      $('decrypt-scheme-select').value = detected;
+      $('verify-expected-hash').value = text.trim();
+    }
+
+    const label = DECRYPT_LABELS[detected];
+    $('decrypt-file-badge').textContent = label && state.decryptScheme === 'auto'
+      ? `Loaded file: ${file.name} (${formatBytes(file.size)}) — Auto-detected: ${label}`
+      : `Loaded file: ${file.name} (${formatBytes(file.size)})`;
     show($('decrypt-file-badge'), true);
+    e.target.value = '';
     renderDecryptOptions();
   });
 
@@ -1104,7 +1190,10 @@ function init() {
         mimeType: state.decryptedFileResult.mimeType
       });
       if (!res.cancelled) {
-        setAlert($('decrypt-save-status'), `Saved decrypted file: ${res.filename}`, 'success');
+        const msg = res.method === 'picker'
+          ? `Saved decrypted file ${res.filename} to the folder you chose.`
+          : `Saved decrypted file ${res.filename} to your browser's Downloads folder (press Ctrl+J to open it).`;
+        setAlert($('decrypt-save-status'), msg, 'success');
       }
     } catch (err) {
       setAlert($('decrypt-error'), err.message || 'Could not save decrypted file.');

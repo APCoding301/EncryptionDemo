@@ -98,6 +98,15 @@
         </div>
       </section>
 
+      <!-- Behind-the-Scenes Animation -->
+      <section id="animation-card" class="card hidden" aria-labelledby="anim-card-title">
+        <div class="step-header">
+          <span class="step-badge">Visual</span>
+          <h2 id="anim-card-title">Behind the Scenes</h2>
+        </div>
+        <div id="animation-container"></div>
+      </section>
+
       <!-- Step 3: Output & Save -->
       <section id="step3-card" class="card hidden" aria-labelledby="step3-title">
         <div class="step-header">
@@ -140,7 +149,7 @@
         <div class="field-row">
           <label class="field-label" for="decrypt-scheme-select">Method</label>
           <select id="decrypt-scheme-select" class="select">
-            <option value="auto">Auto-detect (.enc.json)</option>
+            <option value="auto">Auto-detect (saved files)</option>
             <option value="aes-gcm">AES-GCM (Decrypt)</option>
             <option value="rsa-hybrid">RSA-OAEP / Hybrid (Decrypt)</option>
             <option value="base64">Base64 (Decode)</option>

@@ -14,6 +14,21 @@ export async function saveGeneratedFile({ content, filename, mimeType = 'text/pl
     ? content
     : new Blob([content], { type: mimeType });
 
+  if (typeof window.showSaveFilePicker === 'function') {
+    try {
+      const handle = await window.showSaveFilePicker({ suggestedName: filename });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return { filename: handle.name || filename, method: 'picker', cancelled: false };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { filename, method: 'picker', cancelled: true };
+      }
+      // If picker is blocked or unavailable (e.g. embedded webview), fall back to download.
+    }
+  }
+
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -22,5 +37,5 @@ export async function saveGeneratedFile({ content, filename, mimeType = 'text/pl
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  return { filename, method: 'download' };
+  return { filename, method: 'download', cancelled: false };
 }

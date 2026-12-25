@@ -74,7 +74,7 @@ EncryptionDemo/
 ├── start.bat                  # One-click Windows launcher for localhost:8080
 ├── tests.html                 # In-browser unit test runner
 └── src/
-    ├── main.js                # State, progressive 3-step UI & Decrypt/Verify wiring
+    ├── main.js                # State, progressive 3-step UI, animations & Decrypt/Verify wiring
     ├── crypto/
     │   ├── encoding.js        # UTF-8, hex, chunked binary-safe Base64 helpers
     │   ├── classical.js       # Caesar & Vigenère encrypt/decrypt
@@ -82,6 +82,8 @@ EncryptionDemo/
     │   ├── asymmetric.js      # RSA-OAEP-2048 keygen & Hybrid AES-GCM wrapper
     │   ├── hashing.js         # SHA-256, SHA-512, HMAC-SHA256 & verification
     │   └── schemes.js         # Educational metadata, badges & pipeline definitions
+    ├── ui/
+    │   └── animations.js      # Step-by-step Behind-the-Scenes animations (v2)
     ├── utils/
     │   └── fileSave.js        # File reader, text-file check & Blob file download
     └── tests/
@@ -108,11 +110,18 @@ EncryptionDemo/
 
 ---
 
-## 7. To Do Next (v2 Roadmap)
-- **Step-by-Step Animations:** Add visual animations showing what happens behind the scenes while encrypting or hashing:
-  - *Classical ciphers:* Letters physically shifting along the alphabet wheel/strip (Caesar) or aligning under the repeating keyword (Vigenère).
-  - *Modern encryption (AES-GCM / RSA-Hybrid):* Passphrase + salt feeding PBKDF2, random IV generation, and block/hybrid key-wrapping flow.
-  - *Hashing (SHA-256 / SHA-512 / HMAC):* Interactive "avalanche effect" visualization showing how flipping 1 character completely changes the digest.
+## 7. Version 2 Scope (Completed)
+**Version 2 consists exclusively of Step-by-Step Animations:**
+- Added a **Behind the Scenes** animation card (`#animation-card`, `src/ui/animations.js`, and corresponding styles in `styles.css`) that plays automatically after encoding, encrypting, or hashing, with `← Back`, `Next →`, and `↻ Replay` controls plus `prefers-reduced-motion` support:
+  - *Base64:* Raw bytes → 8-bit binary → 6-bit chunks → Base64 characters.
+  - *Classical ciphers:* Alphabet strip shifting (Caesar) and repeating keyword alignment/shifts (Vigenère).
+  - *Modern encryption (AES-GCM / RSA-Hybrid):* Passphrase + salt → PBKDF2-SHA256 (250k) → AES-256-GCM + IV / auth tag, and ephemeral AES key wrapped with RSA-OAEP-2048 into `.enc.json`.
+  - *Hashing (SHA-256 / SHA-512 / HMAC-SHA256):* Input / secret key compression flow, fixed-length digest grid, and an interactive **Avalanche Effect** comparison showing how changing 1 character / 1 bit flips the digest.
+- **v2 Browser Verification:** Verified all 8 schemes in the browser at `http://localhost:8080` with 0 console errors and 0 visual defects (after fixing an `inputSource` → `inputType` reference bug in `src/main.js` for Base64, SHA-256/512, and HMAC-SHA256). SHA-256 avalanche comparison verified `"M" → "N"` flipped 56 of 64 hex characters (88%). Unit tests (`tests.html`): **7 / 7 passed**.
+
+---
+
+## 8. Future Versions (TBD)
 - **Audio Narration:** Add a **Listen / Pause** control on each scheme's "How It Works" card to read the explanation aloud (e.g., via the browser's built-in `speechSynthesis` Web Speech API to stay 100% local/zero-install, or pre-generated audio clips).
 - **HTTP → HTTPS Step-by-Step Guide & Demo:** Use the fact that CipherLab runs locally over `http://` as a practical teaching bridge to explain TLS/HTTPS step-by-step:
   - How TLS ties together everything in the app (Certificate/Asymmetric signature verification with SHA-256 + RSA/ECDSA, key exchange, and fast symmetric AES-GCM session encryption).
