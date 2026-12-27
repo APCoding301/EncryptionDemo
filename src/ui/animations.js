@@ -657,15 +657,27 @@ function buildSteps(data) {
   }
 }
 
+const CAESAR_VIDEO_SRC = './assets/videos/caesar-cipher-explainer.mp4';
+
 /* ---------- PUBLIC CONTROLLER ---------- */
 
 export function createAnimationController(containerEl) {
   let timer = null;
+  let activeVideo = null;
   let currentData = null;
   let steps = [];
   let stepIndex = 0;
   let avalancheActive = false;
   let avalancheResult = null; // { label, flippedHex }
+
+  function stopVideo() {
+    if (activeVideo) {
+      activeVideo.pause();
+      activeVideo.removeAttribute('src');
+      activeVideo.load();
+      activeVideo = null;
+    }
+  }
 
   function stopTimer() {
     if (timer !== null) {
@@ -817,16 +829,77 @@ export function createAnimationController(containerEl) {
     }
   }
 
+  function renderCaesarVideo() {
+    stopVideo();
+    containerEl.textContent = '';
+
+    const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const head = el('div', 'anim-head');
+    const left = el('div', 'anim-head-left');
+    left.append(el('span', 'anim-step-counter', 'Explainer Video'));
+    left.append(el('strong', 'anim-step-title', 'How the Caesar Cipher Works (Shift +4 Demo)'));
+
+    const controls = el('div', 'anim-controls');
+    const replayBtn = el('button', 'btn btn-ghost anim-ctrl-btn', '↻ Replay');
+    replayBtn.type = 'button';
+    controls.append(replayBtn);
+    head.append(left, controls);
+
+    const caption = el(
+      'p',
+      'anim-caption',
+      '30-second visual walkthrough using TestFile2.txt ("This is a secret message") with Shift +4, reverse decryption, and brute-force cracking.'
+    );
+
+    const wrap = el('div', 'anim-video-wrap');
+    const video = document.createElement('video');
+    video.className = 'anim-video';
+    video.src = CAESAR_VIDEO_SRC;
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.muted = true;
+    video.setAttribute('aria-label', 'Caesar Cipher explainer video');
+    activeVideo = video;
+
+    replayBtn.addEventListener('click', () => {
+      video.currentTime = 0;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    });
+
+    wrap.append(video);
+    containerEl.append(head, caption, wrap);
+
+    if (!reducedMotion) {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    }
+  }
+
   return {
     play(data) {
+      stopTimer();
+      stopVideo();
       currentData = data;
       avalancheActive = false;
       avalancheResult = null;
+      if (data && data.schemeId === 'caesar') {
+        steps = [];
+        renderCaesarVideo();
+        return;
+      }
       steps = buildSteps(data);
       startAutoPlay();
     },
     clear() {
       stopTimer();
+      stopVideo();
       currentData = null;
       steps = [];
       stepIndex = 0;
