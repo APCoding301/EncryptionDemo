@@ -755,6 +755,21 @@ textarea:focus,
   overflow-x: auto;
 }
 
+.anim-video-wrap {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.anim-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  display: block;
+  background: #0b1120;
+}
+
 .anim-stack {
   display: flex;
   flex-direction: column;

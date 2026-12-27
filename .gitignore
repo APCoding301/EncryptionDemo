@@ -12,3 +12,6 @@ desktop.ini
 # Logs and temp files
 *.log
 *.tmp
+
+# Local tooling (OpenMotion studio)
+openmotion/
