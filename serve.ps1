@@ -28,8 +28,14 @@ Write-Host "EncryptionDemo server running at $Prefix"
 Write-Host "Press Ctrl+C to stop."
 
 try {
+    $ContextTask = $Listener.GetContextAsync()
     while ($Listener.IsListening) {
-        $Context = $Listener.GetContext()
+        # Wait in short slices so Ctrl+C interrupts promptly instead of blocking in GetContext()
+        if (-not $ContextTask.Wait(250)) {
+            continue
+        }
+        $Context = $ContextTask.GetAwaiter().GetResult()
+        $ContextTask = $Listener.GetContextAsync()
         $Request = $Context.Request
         $Response = $Context.Response
 
